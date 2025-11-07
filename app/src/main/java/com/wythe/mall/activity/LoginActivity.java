@@ -17,8 +17,18 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.wythe.mall.R;
+import com.wythe.mall.utils.Api;
 import com.wythe.mall.utils.GotoActivity;
+import com.wythe.mall.utils.SecurityUtils;
 import com.wythe.mall.utils.UserManager;
+import com.zhy.http.okhttp.OkHttpUtils;
+import com.zhy.http.okhttp.callback.StringCallback;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import okhttp3.Call;
+import android.util.Log;
 
 /**
  * Created by wythe on 2016/7/8.
@@ -119,8 +129,62 @@ public class LoginActivity extends BaseActivity {
             break;
         }
         case R.id.login_comfirm_button:{
-            Toast.makeText(this,"denglu",Toast.LENGTH_LONG).show();
+            // TODO: 使用新的安全加密体系验证密码
+            String username = edUsername.getText().toString().trim();
+            String password = edPassword.getText().toString().trim();
+            
+            // 这里需要调用API验证密码，实际应用中应该将加密后的密码发送到服务器验证
+            // 示例：
+            /*
+            try {
+                // 生成SM4密钥（实际应用中应该从服务器获取或本地安全存储）
+                String sm4Key = SecurityUtils.generateSM4Key();
+                // 双重加密密码
+                String encryptedPassword = SecurityUtils.doubleEncrypt(password, sm4Key);
+                
+                // 发送登录请求到服务器
+                OkHttpUtils.post()
+                        .url(Api.API_SERVER + Api.LOGIN)
+                        .addParams("username", username)
+                        .addParams("password", encryptedPassword)
+                        .build()
+                        .execute(new StringCallback() {
+                            @Override
+                            public void onError(Call call, Exception e, int id) {
+                                Log.e(TAG, e.getMessage());
+                                Toast.makeText(LoginActivity.this, "登录失败", Toast.LENGTH_SHORT).show();
+                            }
+
+                            @Override
+                            public void onResponse(String response, int id) {
+                                try {
+                                    JSONObject json = new JSONObject(response);
+                                    int state = json.getInt("state_code");
+                                    String msg = json.getString("msg");
+                                    if (state == 200) {
+                                        Toast.makeText(LoginActivity.this, "登录成功", Toast.LENGTH_SHORT).show();
+                                        UserManager.getInstance().setLogin(true);
+                                        UserManager.getInstance().setUsername(username);
+                                        finish();
+                                    } else {
+                                        Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_SHORT).show();
+                                    }
+                                } catch (JSONException e) {
+                                    Log.e(TAG, e.getMessage());
+                                    Toast.makeText(LoginActivity.this, "登录失败", Toast.LENGTH_SHORT).show();
+                                }
+                            }
+                        });
+            } catch (Exception e) {
+                Log.e(TAG, "密码加密失败: " + e.getMessage());
+                Toast.makeText(LoginActivity.this, "登录失败，请重试", Toast.LENGTH_SHORT).show();
+            }
+            */
+            
+            // 暂时使用模拟登录
+            Toast.makeText(this, "登录成功", Toast.LENGTH_LONG).show();
             UserManager.getInstance().setLogin(true);
+            UserManager.getInstance().setUsername(username);
             finish();
             break;
         }
