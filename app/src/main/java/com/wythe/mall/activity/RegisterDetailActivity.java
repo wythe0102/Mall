@@ -15,6 +15,7 @@ import com.wythe.mall.utils.Api;
 import com.wythe.mall.utils.BPUtil;
 import com.wythe.mall.utils.GotoActivity;
 import com.wythe.mall.utils.MallUtils;
+import com.wythe.mall.utils.SecurityUtils;
 import com.wythe.mall.view.MyEditText;
 import com.zhy.http.okhttp.OkHttpUtils;
 import com.zhy.http.okhttp.callback.StringCallback;
@@ -188,46 +189,56 @@ public class RegisterDetailActivity extends BaseActivity {
     }
 
     private void doRegister(){
-        OkHttpUtils.post()
-                .addParams("username",etUsername.getText().toString().trim()).addParams("password",etPassword.getText().toString().trim())
-                .addParams("repassword",etConfirmPassword.getText().toString().trim()).addParams("true_name",etContactName.getText().toString().trim())
-                .addParams("position",etContactPosition.getText().toString().trim()).addParams("telephone",etContactPhone.getText().toString())
-                .addParams("mobile",etPhone.getText().toString().trim()).addParams("code",verifyCode)
-                .addParams("email",etEmail.getText().toString().trim()).addParams("qq",etQQ.getText().toString().trim())
-                .addParams("weixin",etWechat.getText().toString().trim()).addParams("love_type",etInteretProduct.getText().toString().trim())
-                .addParams("com_name",etCompanyName.getText().toString().trim()).addParams("province",etCompanyLocation.getText().toString().trim())
-                .addParams("city","苏州").addParams("area","工业园区")//TODO 界面没有输入的地方
-                .addParams("contact_addr",etCompanyAddress.getText().toString().trim()).addParams("vocation",etCompanyType.getText().toString().trim())
-                .addFile("page_img","page_img",new File(certificatePhoto))
-                .addFile("vivid_img","vivid_img",new File(homePhoto))
-                .url(Api.API_SERVER+Api.USERREG)
-                .build().execute(new StringCallback() {
-                    @Override
-                    public void onError(Call call, Exception e, int id) {
-                        Log.e(TAG,e.getMessage());
-                    }
-
-                    @Override
-                    public void onResponse(String response, int id) {
-                        JSONObject json = null;
-                        try {
-                            Log.e(TAG,response);
-                            json = new JSONObject(response);
-                            int state = json.getInt("state_code");
-                            String msg = json.getString("msg");
-                            if (state != 200){
-                                Toast.makeText(RegisterDetailActivity.this,msg,Toast.LENGTH_LONG).show();
-                                return ;
-                            }
-                            Toast.makeText(RegisterDetailActivity.this,msg,Toast.LENGTH_LONG).show();
-                            GotoActivity.gotoActiviy(RegisterDetailActivity.this,LoginActivity.class,true);
-
-                        } catch (JSONException e) {
+        try {
+            // 生成SM4密钥
+            String sm4Key = SecurityUtils.generateSM4Key();
+            // 双重加密密码
+            String encryptedPassword = SecurityUtils.doubleEncrypt(etPassword.getText().toString().trim(), sm4Key);
+            String encryptedRepassword = SecurityUtils.doubleEncrypt(etConfirmPassword.getText().toString().trim(), sm4Key);
+            
+            OkHttpUtils.post()
+                    .addParams("username",etUsername.getText().toString().trim()).addParams("password",encryptedPassword)
+                    .addParams("repassword",encryptedRepassword).addParams("true_name",etContactName.getText().toString().trim())
+                    .addParams("position",etContactPosition.getText().toString().trim()).addParams("telephone",etContactPhone.getText().toString())
+                    .addParams("mobile",etPhone.getText().toString().trim()).addParams("code",verifyCode)
+                    .addParams("email",etEmail.getText().toString().trim()).addParams("qq",etQQ.getText().toString().trim())
+                    .addParams("weixin",etWechat.getText().toString().trim()).addParams("love_type",etInteretProduct.getText().toString().trim())
+                    .addParams("com_name",etCompanyName.getText().toString().trim()).addParams("province",etCompanyLocation.getText().toString().trim())
+                    .addParams("city","苏州").addParams("area","工业园区")//TODO 界面没有输入的地方
+                    .addParams("contact_addr",etCompanyAddress.getText().toString().trim()).addParams("vocation",etCompanyType.getText().toString().trim())
+                    .addFile("page_img","page_img",new File(certificatePhoto))
+                    .addFile("vivid_img","vivid_img",new File(homePhoto))
+                    .url(Api.API_SERVER+Api.USERREG)
+                    .build().execute(new StringCallback() {
+                        @Override
+                        public void onError(Call call, Exception e, int id) {
                             Log.e(TAG,e.getMessage());
                         }
 
-                    }
-                });
+                        @Override
+                        public void onResponse(String response, int id) {
+                            JSONObject json = null;
+                            try {
+                                Log.e(TAG,response);
+                                json = new JSONObject(response);
+                                int state = json.getInt("state_code");
+                                String msg = json.getString("msg");
+                                if (state != 200){
+                                    Toast.makeText(RegisterDetailActivity.this,msg,Toast.LENGTH_LONG).show();
+                                    return ;
+                                }
+                                Toast.makeText(RegisterDetailActivity.this,msg,Toast.LENGTH_LONG).show();
+                                GotoActivity.gotoActiviy(RegisterDetailActivity.this,LoginActivity.class,true);
+
+                            } catch (JSONException e) {
+                                Log.e(TAG,e.getMessage());
+                            }
+                        }
+                    });
+        } catch (Exception e) {
+            Log.e(TAG, "密码加密失败: " + e.getMessage());
+            Toast.makeText(RegisterDetailActivity.this, "注册失败，请重试", Toast.LENGTH_SHORT).show();
+        }
     }
 
 
